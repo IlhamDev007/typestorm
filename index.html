@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#090c19">
+    <meta name="description" content="TypeStorm: a neon typing survival arcade game.">
+    <title>TypeStorm — Typing Survival</title>
+    <style>
+        :root {
+            font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+            color: #edf0ff;
+            background: #090c19
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(ellipse at 50% -20%, #262052 0%, #090c19 60%);
+            padding: 30px 18px
+        }
+
+        .wrap {
+            max-width: 1000px;
+            margin: auto
+        }
+
+        header,
+        .top,
+        .stats,
+        .controls,
+        .bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: -1.5px
+        }
+
+        .logo span {
+            color: #b59aff
+        }
+
+        .sub {
+            color: #9ba4c8;
+            font-size: 13px;
+            margin-top: 4px
+        }
+
+        .pill {
+            border: 1px solid #35365d;
+            background: #1b1b36;
+            border-radius: 100px;
+            padding: 9px 14px;
+            color: #c8b9ff;
+            font-size: 12px;
+            letter-spacing: 1px;
+            font-weight: 800
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            margin: 25px 0 17px;
+            gap: 10px
+        }
+
+        .stat {
+            padding: 17px;
+            background: #14182d;
+            border: 1px solid #2c3051;
+            border-radius: 15px
+        }
+
+        .stat small {
+            display: block;
+            font-size: 11px;
+            color: #9da6c9;
+            font-weight: 800;
+            letter-spacing: 1px
+        }
+
+        .stat strong {
+            font-size: 27px;
+            display: block;
+            margin-top: 6px;
+            font-variant-numeric: tabular-nums
+        }
+
+        .arena {
+            position: relative;
+            overflow: hidden;
+            height: 440px;
+            border-radius: 22px;
+            border: 1px solid #34385e;
+            background: radial-gradient(circle at 50% 30%, #1b2043, #101426 75%);
+            box-shadow: 0 18px 55px #0005
+        }
+
+        .arena:before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(#ffffff07 1px, transparent 1px), linear-gradient(90deg, #ffffff07 1px, transparent 1px);
+            background-size: 44px 44px;
+            pointer-events: none
+        }
+
+        .danger {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 55px;
+            background: linear-gradient(transparent, #fa52691b);
+            border-bottom: 3px solid #f56885;
+            pointer-events: none
+        }
+
+        .danger span {
+            position: absolute;
+            right: 15px;
+            bottom: 11px;
+            color: #f58a9d;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 2px
+        }
+
+        .word {
+            position: absolute;
+            top: 0;
+            left: 0;
+            padding: 10px 15px;
+            border: 1px solid #5a518f;
+            background: #222044ed;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: .4px;
+            white-space: nowrap;
+            box-shadow: 0 6px 24px #0007;
+            will-change: transform
+        }
+
+        .word.match {
+            border-color: #a78bfa;
+            box-shadow: 0 0 22px #916bff66
+        }
+
+        .word .typed {
+            color: #77e8cd
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            background: #0d1026dd;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            backdrop-filter: blur(5px)
+        }
+
+        .overlay h1 {
+            font-size: clamp(28px, 5vw, 47px);
+            margin: 0 0 9px
+        }
+
+        .overlay p {
+            color: #adb6d7;
+            max-width: 400px;
+            line-height: 1.6
+        }
+
+        .overlay .icon {
+            font-size: 52px;
+            margin-bottom: 13px
+        }
+
+        .hidden {
+            display: none !important
+        }
+
+        button {
+            border: 0;
+            border-radius: 11px;
+            background: #9067f6;
+            color: white;
+            font-weight: 800;
+            padding: 13px 20px;
+            cursor: pointer;
+            font: inherit;
+            font-weight: 800
+        }
+
+        button:hover {
+            filter: brightness(1.13)
+        }
+
+        button:disabled {
+            opacity: .45;
+            cursor: not-allowed
+        }
+
+        .secondary {
+            background: #242946;
+            border: 1px solid #44496b
+        }
+
+        .bottom {
+            margin-top: 16px;
+            background: #14182d;
+            border: 1px solid #2c3051;
+            padding: 15px;
+            border-radius: 16px
+        }
+
+        .inputwrap {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            align-items: center
+        }
+
+        .inputwrap label {
+            color: #aeb6d7;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap
+        }
+
+        input {
+            background: #0d1123;
+            border: 1px solid #454a70;
+            color: #fff;
+            border-radius: 10px;
+            padding: 14px 15px;
+            font-size: 17px;
+            width: 100%;
+            min-width: 160px;
+            outline: 0
+        }
+
+        input:focus {
+            border-color: #a18bff;
+            box-shadow: 0 0 0 3px #a18bff25
+        }
+
+        input:disabled {
+            opacity: .6
+        }
+
+        .help {
+            color: #8e98b9;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 17px 3px
+        }
+
+        .help b {
+            color: #d6d9f1
+        }
+
+        footer {
+            font-size: 12px;
+            color: #697499;
+            text-align: center;
+            margin-top: 35px
+        }
+
+        @media(max-width:650px) {
+            .stats {
+                grid-template-columns: repeat(3, 1fr)
+            }
+
+            .stat {
+                padding: 12px
+            }
+
+            .stat strong {
+                font-size: 21px
+            }
+
+            .arena {
+                height: 380px
+            }
+
+            .bottom {
+                align-items: stretch
+            }
+
+            .inputwrap {
+                flex-basis: 100%
+            }
+
+            .controls {
+                width: 100%;
+                justify-content: space-between
+            }
+
+            .logo {
+                font-size: 24px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <div class="logo">TYPE<span>STORM</span> ⚡</div>
+                <div class="sub">Survive the storm. One word at a time.</div>
+            </div>
+            <div class="pill">NEON ARCADE · V1.0</div>
+        </header>
+        <div class="stats">
+            <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
+            <div class="stat"><small>BEST</small><strong id="best">0</strong></div>
+            <div class="stat"><small>LEVEL</small><strong id="level">1</strong></div>
+            <div class="stat"><small>WPM</small><strong id="wpm">0</strong></div>
+            <div class="stat"><small>HEALTH</small><strong id="health">♥ ♥ ♥</strong></div>
+        </div>
+        <div class="arena" id="arena" aria-label="Falling word play area">
+            <div class="danger"><span>DANGER ZONE</span></div>
+            <div class="overlay" id="overlay">
+                <div class="icon">⚡</div>
+                <h1 id="overlayTitle">Ready for the storm?</h1>
+                <p id="overlayText">Type falling words and press Enter to clear them. Survive as long as you can. Three
+                    misses and you're out.</p><button id="start">Start Game →</button>
+            </div>
+        </div>
+        <div class="bottom">
+            <div class="inputwrap"><label for="entry">TYPE HERE</label><input id="entry" autocomplete="off"
+                    autocapitalize="off" spellcheck="false" placeholder="Type a falling word + Enter" disabled
+                    maxlength="24" aria-label="Type a falling word"></div>
+            <div class="controls"><span class="pill" id="combo">COMBO ×1</span><button class="secondary" id="pause"
+                    disabled>Pause</button></div>
+        </div>
+        <div class="help">🎯 <b>How to play:</b> Type an entire falling word and press <b>Enter</b>. Every five clears
+            increases the level. Consecutive clears build your combo. <b>Esc</b> pauses. Your best score stays in this
+            browser.</div>
+        <footer>TypeStorm · Made with HTML, CSS & JavaScript · No accounts, no tracking, no dependencies</footer>
+    </div>
+    <script>
+        (() => {
+            'use strict';
+            const $ = id => document.getElementById(id), arena = $('arena'), entry = $('entry'), overlay = $('overlay');
+            const bank = ['pixel', 'storm', 'orbit', 'laser', 'glow', 'spark', 'quest', 'drift', 'rapid', 'neon', 'logic', 'flash', 'comet', 'vector', 'cipher', 'matrix', 'turbo', 'signal', 'rocket', 'cosmic', 'galaxy', 'binary', 'syntax', 'shadow', 'prism', 'pulse', 'meteor', 'portal', 'arcade', 'quantum', 'velocity', 'gravity', 'phantom', 'digital', 'circuit', 'browser', 'compile', 'terminal', 'stellar', 'frequency', 'keyboard', 'spectrum', 'asteroid', 'algorithm', 'lightning', 'horizon', 'nebula', 'cascade', 'firewall', 'momentum'];
+            let state = 'ready', words = [], score = 0, best = 0, level = 1, health = 3, streak = 0, clears = 0, typedChars = 0, attempts = 0, correct = 0, elapsed = 0, spawnIn = 0, previous = 0, serial = 0, raf = 0;
+            try { best = Number(localStorage.getItem('typestorm-best')) || 0 } catch { } $('best').textContent = best;
+            function hud() { $('score').textContent = score; $('best').textContent = best; $('level').textContent = level; $('health').textContent = '♥ '.repeat(health).trim() || '—'; $('combo').textContent = 'COMBO ×' + Math.min(5, 1 + Math.floor(streak / 5)); $('wpm').textContent = elapsed > 0 ? Math.round(typedChars / 5 / (elapsed / 60)) : 0; }
+            function clearWords() { for (const w of words) w.el.remove(); words = []; }
+            function start() { clearWords(); score = 0; level = 1; health = 3; streak = 0; clears = 0; typedChars = 0; attempts = 0; correct = 0; elapsed = 0; spawnIn = .6; state = 'playing'; entry.value = ''; entry.disabled = false; $('pause').disabled = false; $('pause').textContent = 'Pause'; overlay.classList.add('hidden'); previous = 0; hud(); entry.focus(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
+            function finish() { state = 'over'; entry.disabled = true; $('pause').disabled = true; overlay.classList.remove('hidden'); $('overlayTitle').textContent = 'Storm over!'; $('overlayText').textContent = `Score ${score} · ${clears} words cleared · ${attempts ? Math.round(correct / attempts * 100) : 100}% accuracy · ${Math.floor(elapsed)}s survived`; $('start').textContent = 'Play Again →'; }
+            function pause() { if (state === 'playing') { state = 'paused'; overlay.classList.remove('hidden'); $('overlayTitle').textContent = 'Paused'; $('overlayText').textContent = 'Your storm is waiting. Resume when ready.'; $('start').textContent = 'Resume →'; $('pause').textContent = 'Resume'; entry.disabled = true; } else if (state === 'paused') { resume(); } }
+            function resume() { state = 'playing'; overlay.classList.add('hidden'); entry.disabled = false; $('pause').textContent = 'Pause'; previous = 0; entry.focus(); }
+            function spawn() { const available = bank.filter(w => !words.some(x => x.text === w)); if (!available.length) return; const text = available[Math.floor(Math.random() * available.length)]; const el = document.createElement('div'); el.className = 'word'; el.textContent = text; arena.appendChild(el); const width = el.offsetWidth; const x = 10 + Math.random() * Math.max(1, arena.clientWidth - width - 20); words.push({ id: ++serial, text, el, x, y: -48, speed: 42 + level * 10 + Math.random() * 16 }); }
+            function hit() { const input = entry.value.trim().toLowerCase(); if (!input) return; attempts++; const candidates = words.filter(w => w.text === input).sort((a, b) => b.y - a.y); if (candidates.length) { const w = candidates[0]; w.el.remove(); words = words.filter(x => x !== w); correct++; clears++; streak++; typedChars += input.length; const multiplier = Math.min(5, 1 + Math.floor((streak - 1) / 5)); score += 10 * multiplier; if (clears % 5 === 0) level++; if (score > best) { best = score; try { localStorage.setItem('typestorm-best', String(best)) } catch { } } } else { streak = 0; } entry.value = ''; highlight(); hud(); }
+            function highlight() { const prefix = entry.value.trim().toLowerCase(); for (const w of words) { const match = !!prefix && w.text.startsWith(prefix); w.el.classList.toggle('match', match); w.el.replaceChildren(); if (match) { const span = document.createElement('span'); span.className = 'typed'; span.textContent = prefix; w.el.append(span, document.createTextNode(w.text.slice(prefix.length))); } else w.el.textContent = w.text; } }
+            function tick(now) { raf = requestAnimationFrame(tick); if (!previous) { previous = now; return; } const dt = Math.min((now - previous) / 1000, .05); previous = now; if (state !== 'playing') return; elapsed += dt; spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = Math.max(.72, 2.2 - level * .13) + Math.random() * .3; } for (const w of [...words]) { w.y += w.speed * dt; w.el.style.transform = `translate(${w.x}px,${w.y}px)`; if (w.y + 40 >= arena.clientHeight - 10) { w.el.remove(); words = words.filter(x => x !== w); health--; streak = 0; if (health <= 0) { health = 0; hud(); finish(); return; } } } hud(); }
+            $('start').addEventListener('click', () => state === 'paused' ? resume() : start()); $('pause').addEventListener('click', pause); entry.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (state === 'playing') hit(); } }); entry.addEventListener('input', highlight); document.addEventListener('keydown', e => { if (e.key === 'Escape' && (state === 'playing' || state === 'paused')) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') pause(); }); hud();
+        })();
+    </script>
+</body>
+
+</html>
