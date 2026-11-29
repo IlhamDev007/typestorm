@@ -328,7 +328,7 @@
                 <div class="logo">TYPE<span>STORM</span> ⚡</div>
                 <div class="sub">Survive the storm. One word at a time.</div>
             </div>
-            <div class="pill">NEON ARCADE · V1.0</div>
+            <div class="pill">NEON ARCADE · V1.1</div>
         </header>
         <div class="stats">
             <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
@@ -354,8 +354,8 @@
                     disabled>Pause</button></div>
         </div>
         <div class="help">🎯 <b>How to play:</b> Type an entire falling word and press <b>Enter</b>. Every five clears
-            increases the level. Consecutive clears build your combo. <b>Esc</b> pauses. Your best score stays in this
-            browser.</div>
+            increases the level. Consecutive clears build your combo. <b>Esc</b> pauses. <b>Alt + P</b> also toggles
+            pause; <b>P</b> works when the typing field is not focused. Your best score stays in this browser.</div>
         <footer>TypeStorm · Made with HTML, CSS & JavaScript · No accounts, no tracking, no dependencies</footer>
     </div>
     <script>
@@ -375,7 +375,13 @@
             function hit() { const input = entry.value.trim().toLowerCase(); if (!input) return; attempts++; const candidates = words.filter(w => w.text === input).sort((a, b) => b.y - a.y); if (candidates.length) { const w = candidates[0]; w.el.remove(); words = words.filter(x => x !== w); correct++; clears++; streak++; typedChars += input.length; const multiplier = Math.min(5, 1 + Math.floor((streak - 1) / 5)); score += 10 * multiplier; if (clears % 5 === 0) level++; if (score > best) { best = score; try { localStorage.setItem('typestorm-best', String(best)) } catch { } } } else { streak = 0; } entry.value = ''; highlight(); hud(); }
             function highlight() { const prefix = entry.value.trim().toLowerCase(); for (const w of words) { const match = !!prefix && w.text.startsWith(prefix); w.el.classList.toggle('match', match); w.el.replaceChildren(); if (match) { const span = document.createElement('span'); span.className = 'typed'; span.textContent = prefix; w.el.append(span, document.createTextNode(w.text.slice(prefix.length))); } else w.el.textContent = w.text; } }
             function tick(now) { raf = requestAnimationFrame(tick); if (!previous) { previous = now; return; } const dt = Math.min((now - previous) / 1000, .05); previous = now; if (state !== 'playing') return; elapsed += dt; spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = Math.max(.72, 2.2 - level * .13) + Math.random() * .3; } for (const w of [...words]) { w.y += w.speed * dt; w.el.style.transform = `translate(${w.x}px,${w.y}px)`; if (w.y + 40 >= arena.clientHeight - 10) { w.el.remove(); words = words.filter(x => x !== w); health--; streak = 0; if (health <= 0) { health = 0; hud(); finish(); return; } } } hud(); }
-            $('start').addEventListener('click', () => state === 'paused' ? resume() : start()); $('pause').addEventListener('click', pause); entry.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (state === 'playing') hit(); } }); entry.addEventListener('input', highlight); document.addEventListener('keydown', e => { if (e.key === 'Escape' && (state === 'playing' || state === 'paused')) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') pause(); }); hud();
+            $('start').addEventListener('click', () => state === 'paused' ? resume() : start()); $('pause').addEventListener('click', pause); entry.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (state === 'playing') hit(); } }); entry.addEventListener('input', highlight); document.addEventListener('keydown', e => {
+                if (state !== 'playing' && state !== 'paused') return;
+                const key = e.key.toLowerCase();
+                const isTyping = e.target === entry || e.target.isContentEditable;
+                const shortcut = e.key === 'Escape' || (key === 'p' && e.altKey && !e.ctrlKey && !e.metaKey) || (key === 'p' && !isTyping && !e.altKey && !e.ctrlKey && !e.metaKey);
+                if (shortcut) { e.preventDefault(); pause(); }
+            }); document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') pause(); }); hud();
         })();
     </script>
 </body>
