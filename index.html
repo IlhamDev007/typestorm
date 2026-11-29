@@ -350,12 +350,13 @@
             <div class="inputwrap"><label for="entry">TYPE HERE</label><input id="entry" autocomplete="off"
                     autocapitalize="off" spellcheck="false" placeholder="Type a falling word + Enter" disabled
                     maxlength="24" aria-label="Type a falling word"></div>
-            <div class="controls"><span class="pill" id="combo">COMBO ×1</span><button class="secondary" id="pause"
-                    disabled>Pause</button></div>
+            <div class="controls"><span class="pill" id="combo">COMBO ×1</span><button class="secondary" id="resetBest"
+                    type="button">Reset Best</button><button class="secondary" id="pause" disabled>Pause</button></div>
         </div>
         <div class="help">🎯 <b>How to play:</b> Type an entire falling word and press <b>Enter</b>. Every five clears
             increases the level. Consecutive clears build your combo. <b>Esc</b> pauses. <b>Alt + P</b> also toggles
-            pause; <b>P</b> works when the typing field is not focused. Your best score stays in this browser.</div>
+            pause; <b>P</b> works when the typing field is not focused. Your best score stays in this browser. Use
+            <b>Reset Best</b> between rounds to clear your saved record.</div>
         <footer>TypeStorm · Made with HTML, CSS & JavaScript · No accounts, no tracking, no dependencies</footer>
     </div>
     <script>
@@ -365,17 +366,27 @@
             const bank = ['pixel', 'storm', 'orbit', 'laser', 'glow', 'spark', 'quest', 'drift', 'rapid', 'neon', 'logic', 'flash', 'comet', 'vector', 'cipher', 'matrix', 'turbo', 'signal', 'rocket', 'cosmic', 'galaxy', 'binary', 'syntax', 'shadow', 'prism', 'pulse', 'meteor', 'portal', 'arcade', 'quantum', 'velocity', 'gravity', 'phantom', 'digital', 'circuit', 'browser', 'compile', 'terminal', 'stellar', 'frequency', 'keyboard', 'spectrum', 'asteroid', 'algorithm', 'lightning', 'horizon', 'nebula', 'cascade', 'firewall', 'momentum'];
             let state = 'ready', words = [], score = 0, best = 0, level = 1, health = 3, streak = 0, clears = 0, typedChars = 0, attempts = 0, correct = 0, elapsed = 0, spawnIn = 0, previous = 0, serial = 0, raf = 0;
             try { best = Number(localStorage.getItem('typestorm-best')) || 0 } catch { } $('best').textContent = best;
-            function hud() { $('score').textContent = score; $('best').textContent = best; $('level').textContent = level; $('health').textContent = '♥ '.repeat(health).trim() || '—'; $('combo').textContent = 'COMBO ×' + Math.min(5, 1 + Math.floor(streak / 5)); $('wpm').textContent = elapsed > 0 ? Math.round(typedChars / 5 / (elapsed / 60)) : 0; }
+            function hud() { $('resetBest').disabled = state === 'playing' || state === 'paused'; $('score').textContent = score; $('best').textContent = best; $('level').textContent = level; $('health').textContent = '♥ '.repeat(health).trim() || '—'; $('combo').textContent = 'COMBO ×' + Math.min(5, 1 + Math.floor(streak / 5)); $('wpm').textContent = elapsed > 0 ? Math.round(typedChars / 5 / (elapsed / 60)) : 0; }
+            function resetPersonalBest() {
+                if (state === 'playing' || state === 'paused') return;
+                if (!window.confirm('Reset your personal best? This cannot be undone.')) return;
+                try { localStorage.removeItem('typestorm-best'); } catch (error) {
+                    window.alert('Unable to access browser storage. Your saved record may not have been removed.');
+                    return;
+                }
+                best = 0;
+                hud();
+            }
             function clearWords() { for (const w of words) w.el.remove(); words = []; }
             function start() { clearWords(); score = 0; level = 1; health = 3; streak = 0; clears = 0; typedChars = 0; attempts = 0; correct = 0; elapsed = 0; spawnIn = .6; state = 'playing'; entry.value = ''; entry.disabled = false; $('pause').disabled = false; $('pause').textContent = 'Pause'; overlay.classList.add('hidden'); previous = 0; hud(); entry.focus(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
-            function finish() { state = 'over'; entry.disabled = true; $('pause').disabled = true; overlay.classList.remove('hidden'); $('overlayTitle').textContent = 'Storm over!'; $('overlayText').textContent = `Score ${score} · ${clears} words cleared · ${attempts ? Math.round(correct / attempts * 100) : 100}% accuracy · ${Math.floor(elapsed)}s survived`; $('start').textContent = 'Play Again →'; }
+            function finish() { state = 'over'; hud(); entry.disabled = true; $('pause').disabled = true; overlay.classList.remove('hidden'); $('overlayTitle').textContent = 'Storm over!'; $('overlayText').textContent = `Score ${score} · ${clears} words cleared · ${attempts ? Math.round(correct / attempts * 100) : 100}% accuracy · ${Math.floor(elapsed)}s survived`; $('start').textContent = 'Play Again →'; }
             function pause() { if (state === 'playing') { state = 'paused'; overlay.classList.remove('hidden'); $('overlayTitle').textContent = 'Paused'; $('overlayText').textContent = 'Your storm is waiting. Resume when ready.'; $('start').textContent = 'Resume →'; $('pause').textContent = 'Resume'; entry.disabled = true; } else if (state === 'paused') { resume(); } }
             function resume() { state = 'playing'; overlay.classList.add('hidden'); entry.disabled = false; $('pause').textContent = 'Pause'; previous = 0; entry.focus(); }
             function spawn() { const available = bank.filter(w => !words.some(x => x.text === w)); if (!available.length) return; const text = available[Math.floor(Math.random() * available.length)]; const el = document.createElement('div'); el.className = 'word'; el.textContent = text; arena.appendChild(el); const width = el.offsetWidth; const x = 10 + Math.random() * Math.max(1, arena.clientWidth - width - 20); words.push({ id: ++serial, text, el, x, y: -48, speed: 42 + level * 10 + Math.random() * 16 }); }
             function hit() { const input = entry.value.trim().toLowerCase(); if (!input) return; attempts++; const candidates = words.filter(w => w.text === input).sort((a, b) => b.y - a.y); if (candidates.length) { const w = candidates[0]; w.el.remove(); words = words.filter(x => x !== w); correct++; clears++; streak++; typedChars += input.length; const multiplier = Math.min(5, 1 + Math.floor((streak - 1) / 5)); score += 10 * multiplier; if (clears % 5 === 0) level++; if (score > best) { best = score; try { localStorage.setItem('typestorm-best', String(best)) } catch { } } } else { streak = 0; } entry.value = ''; highlight(); hud(); }
             function highlight() { const prefix = entry.value.trim().toLowerCase(); for (const w of words) { const match = !!prefix && w.text.startsWith(prefix); w.el.classList.toggle('match', match); w.el.replaceChildren(); if (match) { const span = document.createElement('span'); span.className = 'typed'; span.textContent = prefix; w.el.append(span, document.createTextNode(w.text.slice(prefix.length))); } else w.el.textContent = w.text; } }
             function tick(now) { raf = requestAnimationFrame(tick); if (!previous) { previous = now; return; } const dt = Math.min((now - previous) / 1000, .05); previous = now; if (state !== 'playing') return; elapsed += dt; spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = Math.max(.72, 2.2 - level * .13) + Math.random() * .3; } for (const w of [...words]) { w.y += w.speed * dt; w.el.style.transform = `translate(${w.x}px,${w.y}px)`; if (w.y + 40 >= arena.clientHeight - 10) { w.el.remove(); words = words.filter(x => x !== w); health--; streak = 0; if (health <= 0) { health = 0; hud(); finish(); return; } } } hud(); }
-            $('start').addEventListener('click', () => state === 'paused' ? resume() : start()); $('pause').addEventListener('click', pause); entry.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (state === 'playing') hit(); } }); entry.addEventListener('input', highlight); document.addEventListener('keydown', e => {
+            $('resetBest').addEventListener('click', resetPersonalBest); $('start').addEventListener('click', () => state === 'paused' ? resume() : start()); $('pause').addEventListener('click', pause); entry.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (state === 'playing') hit(); } }); entry.addEventListener('input', highlight); document.addEventListener('keydown', e => {
                 if (state !== 'playing' && state !== 'paused') return;
                 const key = e.key.toLowerCase();
                 const isTyping = e.target === entry || e.target.isContentEditable;
